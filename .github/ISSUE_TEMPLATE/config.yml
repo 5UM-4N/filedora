@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Questions and help
+    url: https://github.com/jomajoka/filedora/blob/main/SUPPORT.md
+    about: Where to ask questions about using FileDora.
+  - name: Report a security vulnerability
+    url: https://github.com/jomajoka/filedora/security/advisories/new
+    about: Report privately. Please don't open a public issue.

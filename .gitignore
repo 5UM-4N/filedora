@@ -1,0 +1,29 @@
+# Private design doc: kept locally, never published
+docs/DESIGN.md
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+
+# Tool caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Local Claude Code settings
+.claude/settings.local.json
+
+# Evaluation output may include local machine details; publish reports deliberately
+evals/reports/*.local.json

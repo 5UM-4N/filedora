@@ -1,0 +1,24 @@
+name: Task
+description: A concrete piece of planned work.
+labels: ["type: task", "status: needs triage"]
+body:
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+      description: Why is this needed? Link related issues or decision records.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+      description: What is true when this is done?
+    validations:
+      required: true
+  - type: textarea
+    id: testing
+    attributes:
+      label: How to test it
+    validations:
+      required: true

@@ -1,0 +1,30 @@
+name: Feature request
+description: Suggest an idea or improvement.
+labels: ["type: feature", "status: needs triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Large changes should be discussed here before anyone writes code.
+        FileDora is intentionally read-only and local-only; ideas that change that need a strong case.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would you like to happen?
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives you considered
+  - type: textarea
+    id: safety
+    attributes:
+      label: Safety and privacy impact
+      description: Could this widen file access, network access, or what gets stored or shown?

@@ -1,0 +1,12 @@
+# Default owner for everything
+*                          @jomajoka
+
+# Sensitive paths: changes here get extra-careful review
+/src/filedora/policy/      @jomajoka
+/src/filedora/models/      @jomajoka
+/src/filedora/config.py    @jomajoka
+/tests/security/           @jomajoka
+/.github/                  @jomajoka
+/pyproject.toml            @jomajoka
+/uv.lock                   @jomajoka
+/SECURITY.md               @jomajoka

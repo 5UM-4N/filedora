@@ -18,6 +18,8 @@ from filedora.engine import service
 from filedora.policy.folders import FolderRefused
 from filedora.policy.paths import UnsupportedPlatformError
 
+FOLDERS_JSON_SCHEMA_VERSION = 1
+
 app = typer.Typer(
     name="filedora",
     help="Find files in folders you approve, using a local model.",
@@ -90,7 +92,7 @@ def folders_list(
     if json_output:
         typer.echo(
             json.dumps(
-                {"schema_version": search_output.JSON_SCHEMA_VERSION, "folders": list(folders)},
+                {"schema_version": FOLDERS_JSON_SCHEMA_VERSION, "folders": list(folders)},
                 ensure_ascii=True,
                 indent=2,
             )

@@ -105,3 +105,41 @@ def test_list_strips_terminal_escapes(config_file: Path, tmp_path: Path) -> None
     assert "\x1b" not in result.stdout
     assert "\x07" not in result.stdout
     assert "\\u001b" in result.stdout
+
+
+def test_list_json_with_no_folders() -> None:
+    result = runner.invoke(app, ["folders", "list", "--json"])
+    assert result.exit_code == ExitCode.OK
+    assert json.loads(result.stdout) == {"schema_version": 1, "folders": []}
+    assert "No approved folders" not in result.stdout
+
+
+def test_list_json_preserves_order(tmp_path: Path) -> None:
+    first = tmp_path / "allowed" / "Notes"
+    second = tmp_path / "allowed" / "Recipes"
+    first.mkdir(parents=True)
+    second.mkdir(parents=True)
+    assert runner.invoke(app, ["folders", "add", str(first)]).exit_code == ExitCode.OK
+    assert runner.invoke(app, ["folders", "add", str(second)]).exit_code == ExitCode.OK
+
+    result = runner.invoke(app, ["folders", "list", "--json"])
+    assert result.exit_code == ExitCode.OK
+    assert json.loads(result.stdout) == {
+        "schema_version": 1,
+        "folders": [str(first.resolve()), str(second.resolve())],
+    }
+
+
+def test_list_json_is_ascii_only_for_non_ascii_paths(tmp_path: Path) -> None:
+    cafe = tmp_path / "allowed" / "Caf\u00e9"
+    cafe.mkdir(parents=True)
+    assert runner.invoke(app, ["folders", "add", str(cafe)]).exit_code == ExitCode.OK
+
+    result = runner.invoke(app, ["folders", "list", "--json"])
+    assert result.exit_code == ExitCode.OK
+    assert result.stdout.isascii()
+    assert "\\u00e9" in result.stdout
+    assert json.loads(result.stdout) == {
+        "schema_version": 1,
+        "folders": [str(cafe.resolve())],
+    }

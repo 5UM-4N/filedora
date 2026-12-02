@@ -67,7 +67,7 @@ done, run `uv run filedora folders remove ./filedora-demo`.
 | Command | What it does |
 | --- | --- |
 | `filedora folders add PATH` | Approve a folder for searching |
-| `filedora folders list` | Show approved folders |
+| `filedora folders list [--json]` | Show approved folders |
 | `filedora folders remove PATH` | Revoke a folder |
 | `filedora search QUERY [--json]` | Plain keyword search, no model |
 | `filedora ask QUESTION` | Ask the agent (not implemented yet) |

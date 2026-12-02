@@ -20,7 +20,7 @@ and are always listed.
   folders are approved or the query has no search words.
 - Deterministic text-search snippets with case-insensitive matching, preserved line numbers and
   bounded previews for long matching lines.
-- `filedora folders add`, `list` and `remove`. Folders are checked before approval: drive and
+- `filedora folders add`, `list [--json]` and `remove`. Folders are checked before approval: drive and
   filesystem roots, the home folder (or anything containing it), network paths, system folders,
   and folders that are links or junctions are refused.
 - Config file (`config.toml`) in the per-user config folder. `FILEDORA_CONFIG_DIR` overrides

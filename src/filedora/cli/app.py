@@ -4,6 +4,7 @@ The CLI only parses input and displays results from the engine. Anything shown t
 from the filesystem or the config goes through :func:`sanitize`.
 """
 
+import json
 from typing import Annotated, NoReturn
 
 import typer
@@ -16,6 +17,8 @@ from filedora.config import ConfigError
 from filedora.engine import service
 from filedora.policy.folders import FolderRefused
 from filedora.policy.paths import UnsupportedPlatformError
+
+FOLDERS_JSON_SCHEMA_VERSION = 1
 
 app = typer.Typer(
     name="filedora",
@@ -78,12 +81,23 @@ def folders_add(
 
 
 @folders_app.command("list")
-def folders_list() -> None:
+def folders_list(
+    json_output: Annotated[bool, typer.Option("--json", help="Print JSON.")] = False,
+) -> None:
     """Show approved folders."""
     try:
         folders = service.list_folders()
     except ConfigError as e:
         _fail(f"config: {e}", ExitCode.USAGE_OR_CONFIG)
+    if json_output:
+        typer.echo(
+            json.dumps(
+                {"schema_version": FOLDERS_JSON_SCHEMA_VERSION, "folders": list(folders)},
+                ensure_ascii=True,
+                indent=2,
+            )
+        )
+        return
     if not folders:
         typer.echo("No approved folders. Add one with: filedora folders add PATH")
         return

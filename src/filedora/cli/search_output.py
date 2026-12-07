@@ -23,7 +23,7 @@ JSON_SCHEMA_VERSION = 1
 
 
 def is_incomplete(result: SearchResult) -> bool:
-    return bool(result.response.truncated or result.unavailable or _split_skips(result)[0])
+    return bool(result.response.truncated or result.unavailable or _missed(result))
 
 
 def to_json(result: SearchResult) -> str:
@@ -76,21 +76,24 @@ def _hit_json(hit: SearchHit) -> dict[str, Any]:
 
 
 def _split_skips(result: SearchResult) -> tuple[dict[str, int], dict[str, int]]:
-    """Split the skip counts into ``(missed, safety)``, keeping their order.
-
-    ``missed`` are files the user could not see in the results (so the search is incomplete);
-    ``safety`` are files skipped on purpose by the safety rules.
-    """
     missed: dict[str, int] = {}
     safety: dict[str, int] = {}
     for reason, count in result.response.skipped_counts.items():
-        (safety if reason in SAFETY_SKIPS else missed)[reason] = count
+        if reason in SAFETY_SKIPS:
+            safety[reason] = count
+        else:
+            missed[reason] = count
     return missed, safety
 
 
+def _missed(result: SearchResult) -> dict[str, int]:
+    missed, _ = _split_skips(result)
+    return missed
+
+
 def _notices(result: SearchResult) -> list[str]:
-    notices: list[str] = []
     missed, safety = _split_skips(result)
+    notices: list[str] = []
     if is_incomplete(result):
         reasons: list[str] = []
         if result.response.truncated:

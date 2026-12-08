@@ -76,3 +76,19 @@ def test_refusal_prints_nothing_to_stdout(tmp_path: Path) -> None:
     assert result.returncode == 2
     assert result.stdout == ""
     assert "Cannot create demo at destination" in result.stderr
+
+
+def test_preserves_typed_relative_path_in_stdout(tmp_path: Path) -> None:
+    typed = "./typed-demo"
+    result = subprocess.run(  # noqa: S603 - local script, invented paths
+        [sys.executable, str(SCRIPT), typed, "--today", "2026-11-29"],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
+    assert result.stdout == (
+        f"Created a demo folder with 14 files at {typed}\n"
+        f"To try it, run: filedora folders add {typed}\n"
+    )

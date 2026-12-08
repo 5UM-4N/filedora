@@ -53,13 +53,13 @@ def create_demo(root: Path, today: date) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("path", type=Path)
+    parser.add_argument("path")
     parser.add_argument(
         "--today", type=date.fromisoformat, default=date.today(), metavar="YYYY-MM-DD"
     )
     args = parser.parse_args(argv)
     try:
-        count = create_demo(args.path, args.today)
+        count = create_demo(Path(args.path), args.today)
     except (OSError, ValueError, OverflowError) as exc:
         print(f"Cannot create demo at destination {args.path}: {exc}", file=sys.stderr)
         return 2

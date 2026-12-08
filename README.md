@@ -1,7 +1,7 @@
 # FileDora
 
-> **Status: early development (pre-release).** `folders` and `search` work; `ask` and `doctor`
-> are not implemented yet. Follow progress in [CHANGELOG.md](CHANGELOG.md).
+> **Status: early development (pre-release).** All commands work, but no default model has been
+> chosen yet. Follow progress in [CHANGELOG.md](CHANGELOG.md).
 
 FileDora is a command-line agent that finds files for you. You ask in plain language, for example
 *"find the internship notes I edited last month"*, and a model running **locally** through
@@ -62,6 +62,45 @@ Skipped by safety rules: 2 files (denied 1, hidden 1).
 The demo folder also contains a hidden draft and a `.env` file. FileDora skips both. When you're
 done, run `uv run filedora folders remove ./filedora-demo`.
 
+### Asking the model
+
+`filedora ask` needs [Ollama](https://ollama.com) running on this computer and an installed model
+that supports tool calling. Choose it once; FileDora checks that it is installed, runs locally
+(not an Ollama cloud model) and supports tool calling before saving it:
+
+```sh
+ollama pull MODEL
+uv run filedora model set MODEL
+uv run filedora ask "where is my dal recipe?"
+```
+
+`--model NAME` uses another model for one question without saving it. `--verbose` prints each
+step on stderr (tool names, argument counts, statuses and timings, never file contents, search
+terms or paths). `--json` prints the result as JSON (`schema_version` 1).
+
+`ask` exits with 0 when it answered (including when nothing matched), 2 for a usage or config
+problem (such as no approved folders or no model set), 3 when Ollama or the model is unavailable
+or refused, and 4 when the model stopped at a limit or did not give a valid answer.
+
+### Checking your setup
+
+`filedora doctor` checks everything `ask` needs and reports each check on its own line, marked
+`ok`, `warn`, `fail` or `skip` (not checked because something it needs failed first):
+
+- the config file, and whether a model is set
+- each approved folder (it must still exist and pass the safety rules; no file in it is opened)
+- Ollama: the address and whether it answers
+- the model: installed, runs on this computer and supports tool calling
+- whether Ollama's cloud features are turned off
+
+The last check is advice only. FileDora refuses cloud models either way, and Ollama doesn't
+document how it reports this setting. If the cloud features are on, `doctor` warns and explains
+how to turn them off.
+
+`doctor` changes nothing and sends Ollama no question or folder path. It exits with 0 when
+nothing failed (warnings are fine), 2 when the config, the model setting or a folder failed, and
+3 when Ollama or the model failed.
+
 ## Commands
 
 | Command | What it does |
@@ -70,8 +109,9 @@ done, run `uv run filedora folders remove ./filedora-demo`.
 | `filedora folders list [--json]` | Show approved folders |
 | `filedora folders remove PATH` | Revoke a folder |
 | `filedora search QUERY [--json]` | Plain keyword search, no model |
-| `filedora ask QUESTION` | Ask the agent (not implemented yet) |
-| `filedora doctor` | Check config, folders, Ollama and the model (not implemented yet) |
+| `filedora model set NAME` | Choose the Ollama model (checked before it is saved) |
+| `filedora ask QUESTION [--json] [--verbose] [--model NAME]` | Ask the local model to find files |
+| `filedora doctor` | Check config, folders, Ollama and the model |
 
 ## What v1 will not do
 

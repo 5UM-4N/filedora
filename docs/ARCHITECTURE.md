@@ -60,8 +60,10 @@ lets a future graphical app reuse the engine.
 
 ### How a run ends
 
-The loop is `engine/agent.py`. Until the Ollama adapter exists, it runs only against the scripted
-fake model in tests; `filedora ask` is not connected yet.
+The loop is `engine/agent.py`; `engine/service.py` connects it to the Ollama adapter
+(`models/ollama.py`) for `filedora ask`. Before any request is sent, the engine checks the
+question, the config, the approved folders, the model name, the platform and the Ollama address;
+then Ollama must confirm that the model is installed, runs locally and supports tool calling.
 
 | Status | When |
 | --- | --- |
@@ -84,7 +86,7 @@ no search in this run returned. Error messages never repeat the model's argument
 or finish), and a tool error such as reading an unknown file ID.
 
 Every model request counts toward the 6, repairs included. Each request may take up to 120
-seconds, but never longer than the time left in the run. File IDs are valid for one run only.
+seconds in total, but never longer than the time left in the run. File IDs are valid for one run only.
 
 The result also reports whether any search was incomplete (`search_truncated`, `files_missed`,
 `folders_unavailable`) and the skip counts by reason. Each search rescans the folders, so each
@@ -104,15 +106,28 @@ approved folders that could not be searched. Files skipped on purpose by the saf
 denied names, links, hard links) are listed separately and don't make a search incomplete. The
 JSON output always includes every skip count.
 
+## `filedora doctor`
+
+`engine/service.py` `diagnose()` returns one typed `Check` (area, status, message) per check, and
+`cli/doctor_output.py` prints them and picks the exit code. Every check runs even when an earlier
+one fails, with two exceptions: a config that can't be read stops everything, and the model and
+cloud checks need Ollama to answer (they are reported as `skip` otherwise).
+
+Folders are checked with the same `FilePolicy` that searches use, but nothing is scanned or read.
+Ollama gets only metadata requests: `/api/version`, `/api/tags` and `/api/show` (the same
+local-only checks as `ask`), and `/api/status` for the cloud setting. That endpoint is
+undocumented, so its answer can only produce a warning; a missing or unexpected reply means
+"unknown", never a failure.
+
 ## Trust boundaries
 
 | Boundary | What crosses it | Protection |
 | --- | --- | --- |
 | Model → engine | Tool calls, `finish`, notes | Schema validation, one call per turn, limits, unknown IDs rejected, notes length-capped and labelled as model-written |
 | Engine → files | Search and read requests | File policy: approved roots, real-path component checks, no links, revalidation on open, size limits |
-| Files → model | Names, snippets, text | Bounded output, marked as data; errors never reveal anything outside approved folders |
+| Files → model | Names, snippets, text | Bounded output, marked as data; paths shown relative to their approved folder (for example `Notes/Recipes/dal.md`); errors never reveal anything outside approved folders |
 | Engine → terminal | Paths, snippets, notes, errors | Control and escape characters stripped |
-| App → network | Model requests | Loopback address only; redirects and proxies disabled; cloud models refused |
+| App → network | Model requests | Literal loopback IP and port only (no host names, not even `localhost`), checked before connecting; redirects and proxies disabled; replies size-capped; a model is used only if Ollama lists it as installed, nothing marks it as remote (cloud), and it supports tool calling |
 
 ## What FileDora skips and why
 
@@ -125,7 +140,7 @@ come directly from `SkipReason`.
 | `denied` | The file or folder name matches the case-insensitive secret denylist. | `Project/credentials.json` | Credential files, private keys and secret-store folders must never reach search results or the model. |
 | `link` | The item is a symbolic link, Windows junction, or other reparse point. | `Notes/archive-link` | Following links could escape an approved folder or reach an unexpected target. |
 | `hard_link` | A regular file has more than one hard link. | `Notes/shared-copy.txt` | A hard link can make a file from outside the approved folder, or a denied file, appear inside it under a harmless name. |
-| `invalid_name` | On Windows, the name contains `:` or is a reserved device name. | `Notes/CON.txt` | Windows device and alternate-stream names do not behave like ordinary files. |
+| `invalid_name` | On Windows, the name contains `:` or is a reserved device name. On any platform, the name is not valid Unicode (invalid bytes on Linux, an unpaired surrogate on Windows). | `Notes/CON.txt` | Windows device and alternate-stream names do not behave like ordinary files. A name that is not valid Unicode cannot be printed or sent to the model. |
 | `not_regular` | The item is neither a regular file nor a directory. | `Notes/import-pipe` | Devices, sockets and Linux FIFOs can block, stream unbounded data, or have side effects. |
 | `unreadable` | Metadata or contents could not be opened safely, including a permission error. | `Notes/private.txt` | FileDora does not bypass operating-system permissions or guess at partial data. |
 | `too_large` | The file is larger than the fixed 1 MiB limit, checked from its listed size and again while reading. | `Notes/export.txt` | Bounded reads prevent excessive memory use and oversized model input. |

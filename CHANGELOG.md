@@ -10,6 +10,20 @@ and are always listed.
 
 ### Added
 
+- `filedora doctor`: checks the config, each approved folder, Ollama, the model and Ollama's
+  cloud setting, and prints one line per check (`ok`, `warn`, `fail` or `skip`). It changes
+  nothing, opens no file in the folders and sends Ollama no question. Exit codes: 0 nothing
+  failed (warnings allowed), 2 config, model setting or folder problem, 3 Ollama or the model
+  unavailable or refused.
+- `filedora ask QUESTION`: a model running locally in Ollama searches the approved folders and
+  lists the files it chose, with the same paths, dates and snippets as `filedora search`. Its
+  note, if any, is labelled as written by the model. `--json` output is versioned
+  (`schema_version` 1), `--verbose` prints each step on stderr without file contents, search
+  terms or paths, and `--model NAME` uses another model for one question without saving it.
+  Exit codes: 0 answered (including no matches), 2 usage or config error, 3 Ollama or the model
+  unavailable or refused, 4 the model stopped at a limit or gave no valid answer.
+- `filedora model set NAME`: saves the model to use, only after Ollama confirms it is installed,
+  runs on this computer (not a cloud model) and supports tool calling.
 - Generate an invented, dated sample folder with
   `uv run python scripts/make_demo_folder.py PATH [--today YYYY-MM-DD]`, printing the created
   file count and next command on success.
@@ -36,3 +50,25 @@ and are always listed.
 
 - FileDora now refuses to approve folders or search on operating systems other than Windows and
   Linux, including macOS, because its safety checks are not implemented there.
+
+### Fixed
+
+- The time limit on each request to Ollama now covers the whole request. Before, it applied to
+  each read, so a reply that kept arriving slowly could run far past the limit.
+
+### Security
+
+- Text shown on screen now also escapes invisible characters (zero-width characters, the soft
+  hyphen, the byte order mark), line and paragraph separators, and the stand-in characters Python
+  uses for file names with invalid bytes. Such a name could hide text or crash the output.
+- File and folder names that are not valid Unicode (invalid bytes on Linux, an unpaired surrogate
+  on Windows) are now skipped and counted as `invalid_name`. Before, one such name could crash
+  `search` or `ask`.
+- Text that cannot be encoded as UTF-8 (lone surrogates) in Ollama's replies, or in a question
+  typed with invalid bytes on Linux, is replaced with U+FFFD before it is used or sent. Before,
+  it crashed `ask`.
+- `filedora folders add` now refuses a folder whose path is not valid Unicode, as typed or once
+  resolved, and leaves the config unchanged. Before, it crashed while saving the config.
+- Text shown on screen now also escapes Unicode tag characters (U+E0000 to U+E007F), which are
+  invisible and can spell out hidden text. Escapes above U+FFFF use eight digits, such as
+  `\U000e0041`.
